@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h2>Email Analysis History</h2>
+
+<div class="card shadow p-3 mt-3">
+
+<div class="table-responsive">
+
+<table class="table table-striped">
+
+<thead>
+<tr>
+    <th>ID</th>
+    <th>Sender</th>
+    <th>Subject</th>
+    <th>Score</th>
+    <th>Risk</th>
+    <th>Date</th>
+</tr>
+</thead>
+
+<tbody>
+
+{% for record in records %}
+
+<tr>
+    <td>{{ record.id }}</td>
+    <td>{{ record.sender }}</td>
+    <td>{{ record.subject }}</td>
+    <td>{{ record.score }}</td>
+    <td>{{ record.risk }}</td>
+    <td>{{ record.analyzed_at }}</td>
+</tr>
+
+{% else %}
+
+<tr>
+    <td colspan="6">
+        No analysis records available.
+    </td>
+</tr>
+
+{% endfor %}
+
+</tbody>
+
+</table>
+
+</div>
+</div>
+
+{% endblock %}
