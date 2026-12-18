@@ -14,9 +14,9 @@
 </section>
 <div class="section-title"><h2>Saved cases</h2><span class="history-summary">{{ records|length }} investigation{% if records|length != 1 %}s{% endif %}</span></div>
 <section class="panel table-panel"><div class="table-responsive"><table>
-    <thead><tr><th>Case</th><th>Channel</th><th>Sender</th><th>Subject</th><th>Score</th><th>Risk</th><th>Analyzed at</th></tr></thead>
-    <tbody>{% for record in records %}<tr><td class="mono">#{{ record.id }}</td><td><span class="soft-pill">{{ 'Gmail' if record.source == 'gmail' else 'Manual' }}</span></td><td class="sender-cell">{{ record.sender }}</td><td class="subject-cell">{{ record.subject }}</td><td class="mono">{{ record.score }}<span style="color:#65748b"> / 100</span></td><td><span class="risk-pill {% if record.risk == 'High' %}pill-high{% elif record.risk == 'Medium' %}pill-medium{% else %}pill-low{% endif %}">{{ record.risk }}</span></td><td class="mono">{{ record.analyzed_at }}</td></tr>
-    {% else %}<tr><td colspan="7" class="empty-row">No investigation records yet.<span>Your saved email analyses will appear here.</span></td></tr>{% endfor %}</tbody>
+    <thead><tr><th>Case</th><th>Sender</th><th>Subject</th><th>Score</th><th>Risk</th><th>Analyzed at</th></tr></thead>
+    <tbody>{% for record in records %}<tr><td class="mono">#{{ record.id }}</td><td class="sender-cell">{{ record.sender }}</td><td class="subject-cell">{{ record.subject }}</td><td class="mono">{{ record.score }}<span style="color:#65748b"> / 100</span></td><td><span class="risk-pill {% if record.risk == 'High' %}pill-high{% elif record.risk == 'Medium' %}pill-medium{% else %}pill-low{% endif %}">{{ record.risk }}</span></td><td class="mono">{{ record.analyzed_at }}</td></tr>
+    {% else %}<tr><td colspan="6" class="empty-row">No investigation records yet.<span>Your saved email analyses will appear here.</span></td></tr>{% endfor %}</tbody>
 </table></div></section>
 <div class="actions"><a href="{{ url_for('home') }}#analyze" class="btn-primary">Start an investigation <span aria-hidden="true">→</span></a></div>
 {% endblock %}
