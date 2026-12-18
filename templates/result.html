@@ -1,259 +1,52 @@
-
 {% extends "base.html" %}
-
+{% block title %}Investigation report · SignalWatch{% endblock %}
+{% block page_label %}INVESTIGATION REPORT{% endblock %}
 {% block content %}
-
-<h2>Email Analysis Report</h2>
-
-<p class="text-muted">
-    Phishing investigation and threat intelligence results
-</p>
-
-<div class="card shadow p-4 mt-3">
-
-    <h5>Sender: {{ sender }}</h5>
-
-    <p>Subject: {{ subject }}</p>
-
-    <h3>
-        Risk Score: {{ result.score }}/100
-    </h3>
-
-    <h4>
-        Risk Level:
-
-        <span class="
-        {% if result.risk == 'High' %}
-            text-danger
-        {% elif result.risk == 'Medium' %}
-            text-warning
-        {% else %}
-            text-success
-        {% endif %}
-        ">
-            {{ result.risk }}
-        </span>
-    </h4>
-
-    <hr>
-
-    <h5>Detection Findings</h5>
-
-    <ul>
-        {% for finding in result.findings %}
-            <li>{{ finding }}</li>
-        {% endfor %}
-    </ul>
-
-    <p>URLs found: {{ result.url_count }}</p>
-
-</div>
-
-
-<!-- IOC RESULTS -->
-
-<div class="card shadow p-4 mt-4">
-
-    <h4>Extracted Indicators of Compromise</h4>
-
-    <p class="text-muted">
-        Indicators extracted from the submitted email
-    </p>
-
-    <div class="table-responsive">
-
-        <table class="table table-striped">
-
-            <thead>
-                <tr>
-                    <th>IOC Type</th>
-                    <th>IOC Value</th>
-                    <th>Source</th>
-                </tr>
-            </thead>
-
-            <tbody>
-
-                {% for ioc in result.get('iocs', []) %}
-
-                <tr>
-                    <td>
-                        <span class="badge bg-secondary">
-                            {{ ioc.type }}
-                        </span>
-                    </td>
-
-                    <td class="text-break">
-                        {{ ioc.value }}
-                    </td>
-
-                    <td>{{ ioc.source }}</td>
-                </tr>
-
-                {% else %}
-
-                <tr>
-                    <td colspan="3" class="text-center">
-                        No IOCs extracted.
-                    </td>
-                </tr>
-
-                {% endfor %}
-
-            </tbody>
-
-        </table>
-
-    </div>
-
-</div>
-
-
-<!-- VIRUSTOTAL RESULTS -->
-
 {% set vt = result.get('virustotal', {}) %}
+<section class="page-heading">
+    <div><div class="eyebrow">THREAT OPERATIONS / CASE REPORT</div><h1>Investigation complete</h1><p>Review the risk signals and indicators identified in this email.</p></div>
+    <span class="filter-chip">CASE SAVED</span>
+</section>
 
-<div class="card shadow p-4 mt-4">
+<section class="report-hero">
+    <div class="report-meta"><div class="eyebrow">EMAIL UNDER INVESTIGATION</div><h2>{{ subject }}</h2><p>Sender · <span class="mono">{{ sender }}</span></p>
+        <div class="report-status"><span class="risk-pill {% if result.risk == 'High' %}pill-high{% elif result.risk == 'Medium' %}pill-medium{% else %}pill-low{% endif %}">{{ result.risk }} risk</span></div>
+    </div>
+    <div class="report-score"><strong class="{% if result.risk == 'High' %}risk-high{% elif result.risk == 'Medium' %}risk-medium{% else %}risk-low{% endif %}">{{ result.score }}</strong><small>RISK SCORE / 100</small></div>
+</section>
 
-    <h4>VirusTotal Threat Intelligence</h4>
+<section class="report-grid" aria-label="Analysis summary">
+    <article class="stat-card mini-stat"><span>Risk classification</span><strong class="{% if result.risk == 'High' %}risk-high{% elif result.risk == 'Medium' %}risk-medium{% else %}risk-low{% endif %}">{{ result.risk }}</strong></article>
+    <article class="stat-card mini-stat"><span>Detection findings</span><strong>{{ result.findings|length }}</strong></article>
+    <article class="stat-card mini-stat"><span>URLs found</span><strong>{{ result.url_count }}</strong></article>
+    <article class="stat-card mini-stat"><span>Indicators extracted</span><strong>{{ result.get('iocs', [])|length }}</strong></article>
+</section>
 
-    <p class="text-muted">
-        Reputation information retrieved from VirusTotal
-    </p>
+<section class="panel content-panel">
+    <div class="panel-heading"><div><h2>Detection findings</h2><p>Signals that contributed to this classification</p></div><span class="panel-kicker">{{ result.findings|length }} FINDINGS</span></div>
+    <ul class="finding-list">{% for finding in result.findings %}<li><span class="finding-mark {% if 'No configured' in finding %}finding-safe{% endif %}">{% if 'No configured' in finding %}✓{% else %}◆{% endif %}</span>{{ finding }}</li>{% endfor %}</ul>
+</section>
 
+<section class="panel content-panel table-panel">
+    <div class="panel-heading" style="padding:19px 19px 0"><div><h2>Extracted indicators</h2><p>Technical indicators identified in the sender, subject, and message</p></div><span class="soft-pill">{{ result.get('iocs', [])|length }} IOCs</span></div>
+    <div class="table-responsive"><table><thead><tr><th>Type</th><th>Indicator value</th><th>Source</th></tr></thead><tbody>
+        {% for ioc in result.get('iocs', []) %}<tr><td><span class="soft-pill">{{ ioc.get('type', 'Unknown') }}</span></td><td class="ioc-value">{{ ioc.get('value', '') }}</td><td>{{ ioc.get('source', 'Email') }}</td></tr>
+        {% else %}<tr><td colspan="3" class="empty-row">No indicators were extracted from this email.</td></tr>{% endfor %}
+    </tbody></table></div>
+</section>
+
+<section class="panel content-panel">
+    <div class="panel-heading"><div><h2>VirusTotal reputation</h2><p>External reputation results for supported indicators</p></div>
+    {% if vt.get('status') == 'success' %}<span class="soft-pill">LOOKUP COMPLETE</span>{% elif vt.get('status') == 'not_configured' %}<span class="soft-pill">NOT CONFIGURED</span>{% else %}<span class="risk-pill pill-high">LOOKUP ISSUE</span>{% endif %}</div>
     {% if vt.get('status') == 'success' %}
+    <div class="report-grid"><div class="stat-card mini-stat"><span>Malicious</span><strong class="risk-high">{{ vt.get('malicious', 0) }}</strong></div><div class="stat-card mini-stat"><span>Suspicious</span><strong class="risk-medium">{{ vt.get('suspicious', 0) }}</strong></div><div class="stat-card mini-stat"><span>Harmless</span><strong class="risk-low">{{ vt.get('harmless', 0) }}</strong></div><div class="stat-card mini-stat"><span>Undetected</span><strong>{{ vt.get('undetected', 0) }}</strong></div></div>
+    <div class="vt-banner">{{ vt.get('message', 'VirusTotal lookup completed.') }}</div>
+    {% if vt.get('results') %}<div class="table-responsive" style="margin-top:13px"><table><thead><tr><th>Indicator</th><th>Type</th><th>Malicious</th><th>Suspicious</th><th>Report</th></tr></thead><tbody>
+        {% for item in vt.get('results', []) %}<tr><td class="ioc-value">{{ item.get('value', '') }}</td><td>{{ item.get('type', 'Unknown') }}</td><td class="risk-high">{{ item.get('malicious', 0) }}</td><td class="risk-medium">{{ item.get('suspicious', 0) }}</td><td>{% if item.get('report_url') %}<a class="btn-quiet" href="{{ item.get('report_url') }}" target="_blank" rel="noopener noreferrer">Open report ↗</a>{% else %}—{% endif %}</td></tr>{% endfor %}
+    </tbody></table></div>{% endif %}
+    {% elif vt.get('status') == 'not_configured' %}<div class="vt-banner warning">VirusTotal is optional. Configure <span class="mono">VT_API_KEY</span> to enable reputation checks for supported indicators.</div>
+    {% else %}<div class="vt-banner danger">{{ vt.get('message', 'VirusTotal lookup could not be completed.') }}</div>{% endif %}
+</section>
 
-        <div class="alert alert-success">
-            {{ vt.get('message', 'Lookup completed.') }}
-        </div>
-
-        <div class="row">
-
-            <div class="col-md-3 mb-3">
-                <div class="stat-card">
-                    <h6>Malicious</h6>
-                    <h2 class="text-danger">
-                        {{ vt.get('malicious', 0) }}
-                    </h2>
-                </div>
-            </div>
-
-            <div class="col-md-3 mb-3">
-                <div class="stat-card">
-                    <h6>Suspicious</h6>
-                    <h2 class="text-warning">
-                        {{ vt.get('suspicious', 0) }}
-                    </h2>
-                </div>
-            </div>
-
-            <div class="col-md-3 mb-3">
-                <div class="stat-card">
-                    <h6>Harmless</h6>
-                    <h2 class="text-success">
-                        {{ vt.get('harmless', 0) }}
-                    </h2>
-                </div>
-            </div>
-
-            <div class="col-md-3 mb-3">
-                <div class="stat-card">
-                    <h6>Undetected</h6>
-                    <h2>
-                        {{ vt.get('undetected', 0) }}
-                    </h2>
-                </div>
-            </div>
-
-        </div>
-
-        <div class="table-responsive mt-3">
-
-            <table class="table table-striped">
-
-                <thead>
-                    <tr>
-                        <th>Indicator</th>
-                        <th>Type</th>
-                        <th>Malicious</th>
-                        <th>Suspicious</th>
-                        <th>Report</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-
-                    {% for item in vt.get('results', []) %}
-
-                    <tr>
-
-                        <td class="text-break">
-                            {{ item.value }}
-                        </td>
-
-                        <td>{{ item.type }}</td>
-
-                        <td class="text-danger">
-                            {{ item.malicious }}
-                        </td>
-
-                        <td class="text-warning">
-                            {{ item.suspicious }}
-                        </td>
-
-                        <td>
-                            <a href="{{ item.report_url }}"
-                               target="_blank"
-                               rel="noopener noreferrer"
-                               class="btn btn-sm btn-outline-primary">
-                                View Report
-                            </a>
-                        </td>
-
-                    </tr>
-
-                    {% endfor %}
-
-                </tbody>
-
-            </table>
-
-        </div>
-
-    {% elif vt.get('status') == 'not_configured' %}
-
-        <div class="alert alert-warning">
-            {{ vt.get('message') }}
-            Configure your VirusTotal API key to enable lookups.
-        </div>
-
-    {% else %}
-
-        <div class="alert alert-danger">
-            {{ vt.get('message', 'VirusTotal lookup could not be completed.') }}
-        </div>
-
-    {% endif %}
-
-</div>
-
-
-<!-- NAVIGATION -->
-
-<div class="mt-4 mb-5">
-
-    <a href="/" class="btn btn-primary">
-        Analyze Another Email
-    </a>
-
-    <a href="/dashboard" class="btn btn-secondary">
-        SIEM Dashboard
-    </a>
-
-    <a href="/history" class="btn btn-outline-dark">
-        View History
-    </a>
-
-</div>
-
+<div class="actions"><a href="{{ url_for('home') }}#analyze" class="btn-primary">Analyze another email <span aria-hidden="true">→</span></a><a href="{{ url_for('history') }}" class="btn-quiet">View investigation history</a></div>
 {% endblock %}

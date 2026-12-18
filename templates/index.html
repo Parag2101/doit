@@ -1,607 +1,92 @@
-
 {% extends "base.html" %}
-
+{% block title %}Overview · SignalWatch{% endblock %}
 {% block content %}
-
-<h2>Security Operations Dashboard</h2>
-
-<p class="text-muted">
-    SOC | Phishing Detection and Threat Intelligence
-</p>
-
-{# -------------------- STATISTICS CARDS -------------------- #}
-
 {% set dashboard_stats = stats|default({}, true) %}
 {% set dashboard_siem = siem|default({}, true) %}
 {% set ioc_list = dashboard_siem.get('latest_iocs', []) %}
 {% set vt = dashboard_siem.get('virustotal', {}) %}
+<section class="page-heading">
+    <div><div class="eyebrow">THREAT OPERATIONS / EMAIL SECURITY</div><h1>Security overview</h1><p>Investigate suspicious emails and track the signals that matter.</p></div>
+    <div class="today-label"><span class="status-dot"></span> LIVE CASE DATA</div>
+</section>
 
-<div class="row mb-4">
+<section class="stats-grid" aria-label="Analysis totals">
+    <article class="stat-card"><div class="stat-label">Emails analyzed <span class="stat-symbol">↗</span></div><div class="stat-value">{{ dashboard_stats.get('total', 0) }}</div><div class="stat-foot">All saved investigations</div></article>
+    <article class="stat-card"><div class="stat-label">High risk <span class="stat-symbol risk-high">!</span></div><div class="stat-value risk-high">{{ dashboard_stats.get('high', 0) }}</div><div class="stat-foot">Score of 60 or higher</div></article>
+    <article class="stat-card"><div class="stat-label">Medium risk <span class="stat-symbol risk-medium">◈</span></div><div class="stat-value risk-medium">{{ dashboard_stats.get('medium', 0) }}</div><div class="stat-foot">Score from 30 to 59</div></article>
+    <article class="stat-card"><div class="stat-label">Low risk <span class="stat-symbol risk-low">✓</span></div><div class="stat-value risk-low">{{ dashboard_stats.get('low', 0) }}</div><div class="stat-foot">Score below 30</div></article>
+</section>
 
-    <div class="col-md-3">
-        <div class="stat-card">
-            <h6>Total Analyses</h6>
-            <h2>{{ dashboard_stats.get('total', 0) }}</h2>
-        </div>
+<section class="panel analysis-card" id="analyze">
+    <div class="analysis-intro">
+        <div class="eyebrow">NEW INVESTIGATION</div><h2>Analyze an email</h2>
+        <p>Paste the sender, subject, and message to check for phishing signals and extract indicators.</p>
+        {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+        <form method="POST" action="{{ url_for('home') }}">
+            <div class="form-field"><label for="sender">Sender address</label><input id="sender" name="sender" type="text" maxlength="254" placeholder="security@example.com" value="{{ form_data.get('sender', '') if form_data else '' }}" required></div>
+            <div class="form-field"><label for="subject">Email subject</label><input id="subject" name="subject" maxlength="500" placeholder="Your account needs attention" value="{{ form_data.get('subject', '') if form_data else '' }}" required></div>
+            <div class="form-field"><label for="body">Message body</label><textarea id="body" name="body" rows="5" maxlength="10000" placeholder="Paste the email content here…" required>{{ form_data.get('body', '') if form_data else '' }}</textarea></div>
+            <div class="form-note"><span>Message content is analyzed by the local rules engine.</span><span>10,000 CHAR MAX</span></div>
+            <button type="submit" class="btn-primary">Run email analysis <span aria-hidden="true">→</span></button>
+        </form>
     </div>
+    <aside class="analysis-aside">
+        <div class="aside-heading">WHAT THE INVESTIGATION CHECKS</div>
+        <div class="workflow-step"><span class="step-num">01</span><div><strong>Risk signals</strong><small>Urgency, sensitive information requests, and suspicious links.</small></div></div>
+        <div class="workflow-step"><span class="step-num">02</span><div><strong>Indicators of compromise</strong><small>URLs, domains, IP addresses, and file hashes in the message.</small></div></div>
+        <div class="workflow-step"><span class="step-num">03</span><div><strong>Reputation lookup</strong><small>VirusTotal enrichment for supported indicators when an API key is configured.</small></div></div>
+        <div class="privacy-note"><b>Investigation note</b><br>Risk scores reflect the indicators configured in this project. Review findings in context before taking action.</div>
+    </aside>
+</section>
 
-    <div class="col-md-3">
-        <div class="stat-card">
-            <h6>High Risk</h6>
-            <h2 class="text-danger">
-                {{ dashboard_stats.get('high', 0) }}
-            </h2>
+<section class="dashboard-grid">
+    <article class="panel">
+        <div class="panel-heading"><div><h2>Analysis activity</h2><p>Email investigations created over the last seven days</p></div><span class="panel-kicker">7 DAYS</span></div>
+        <div class="chart-wrap">{% if dashboard_stats.get('total', 0) %}<canvas id="dailyChart" aria-label="Daily analysis activity chart"></canvas>{% else %}<div class="empty-chart">Your activity trend will appear here<span>Analyze an email to start building this view</span></div>{% endif %}</div>
+    </article>
+    <article class="panel">
+        <div class="panel-heading"><div><h2>Risk distribution</h2><p>Classification across saved investigations</p></div></div>
+        {% set total = dashboard_stats.get('total', 0) %}
+        <div class="risk-breakdown">
+            <div class="risk-row"><span>High risk</span><span class="risk-track"><i class="high" style="width:{{ (dashboard_stats.get('high', 0) * 100 / total)|round|int if total else 0 }}%"></i></span><b class="risk-number">{{ dashboard_stats.get('high', 0) }}</b></div>
+            <div class="risk-row"><span>Medium risk</span><span class="risk-track"><i class="medium" style="width:{{ (dashboard_stats.get('medium', 0) * 100 / total)|round|int if total else 0 }}%"></i></span><b class="risk-number">{{ dashboard_stats.get('medium', 0) }}</b></div>
+            <div class="risk-row"><span>Low risk</span><span class="risk-track"><i style="width:{{ (dashboard_stats.get('low', 0) * 100 / total)|round|int if total else 0 }}%"></i></span><b class="risk-number">{{ dashboard_stats.get('low', 0) }}</b></div>
         </div>
-    </div>
-
-    <div class="col-md-3">
-        <div class="stat-card">
-            <h6>Medium Risk</h6>
-            <h2 class="text-warning">
-                {{ dashboard_stats.get('medium', 0) }}
-            </h2>
-        </div>
-    </div>
-
-    <div class="col-md-3">
-        <div class="stat-card">
-            <h6>Low Risk</h6>
-            <h2 class="text-success">
-                {{ dashboard_stats.get('low', 0) }}
-            </h2>
-        </div>
-    </div>
-
-</div>
-
-
-{# -------------------- SIEM CHARTS -------------------- #}
-
-<h4 class="mb-3">SIEM Analytics</h4>
-
-<div class="row mb-4">
-
-    <div class="col-lg-8 mb-3">
-        <div class="card shadow p-3 h-100">
-
-            <h5>Daily Email Analysis</h5>
-
-            <p class="text-muted">
-                Email analysis activity over the last seven days
-            </p>
-
-            <div style="height:280px;">
-                <canvas id="dailyChart"></canvas>
-            </div>
-
-        </div>
-    </div>
-
-    <div class="col-lg-4 mb-3">
-        <div class="card shadow p-3 h-100">
-
-            <h5>Risk Distribution</h5>
-
-            <p class="text-muted">
-                Email classification by risk level
-            </p>
-
-            <div style="height:280px;">
-                <canvas id="riskChart"></canvas>
-            </div>
-
-        </div>
-    </div>
-
-</div>
-
-
-<div class="row mb-4">
-
-    <div class="col-12">
-        <div class="card shadow p-3">
-
-            <h5>Top Detection Indicators</h5>
-
-            <p class="text-muted">
-                Most frequently detected phishing indicators
-            </p>
-
-            <div style="height:280px;">
-                <canvas id="indicatorChart"></canvas>
-            </div>
-
-        </div>
-    </div>
-
-</div>
-
-
-{# -------------------- IOC EXTRACTION -------------------- #}
-
-<h4 class="mb-3">IOC Extraction</h4>
-
-<div class="card shadow p-4 mb-4">
-
-    <div class="d-flex justify-content-between
-                align-items-center flex-wrap">
-
-        <div>
-            <h5>Extracted Indicators of Compromise</h5>
-            <p class="text-muted mb-2">
-                Extracted IP addresses, domains, URLs and file hashes
-            </p>
-        </div>
-
-        <span class="badge bg-primary">
-            {{ ioc_list|length }} Indicators
-        </span>
-
-    </div>
-
-    <div class="table-responsive">
-
-        <table class="table table-striped table-hover">
-
-            <thead>
-                <tr>
-                    <th>IOC Type</th>
-                    <th>Indicator Value</th>
-                    <th>Source</th>
-                </tr>
-            </thead>
-
-            <tbody>
-
-                {% for ioc in ioc_list %}
-
-                <tr>
-                    <td>
-                        <span class="badge bg-secondary">
-                            {{ ioc.get('type', 'Unknown') }}
-                        </span>
-                    </td>
-
-                    <td class="text-break">
-                        {{ ioc.get('value', '') }}
-                    </td>
-
-                    <td>
-                        {{ ioc.get('source', 'Email') }}
-                    </td>
-                </tr>
-
-                {% else %}
-
-                <tr>
-                    <td colspan="3" class="text-center text-muted">
-                        No IOC data available yet.
-                    </td>
-                </tr>
-
-                {% endfor %}
-
-            </tbody>
-
-        </table>
-
-    </div>
-
-</div>
-
-
-{# -------------------- VIRUSTOTAL INTEGRATION -------------------- #}
-
-<h4 class="mb-3">VirusTotal Threat Intelligence</h4>
-
-<div class="card shadow p-4 mb-4">
-
-    <div class="d-flex justify-content-between
-                align-items-center flex-wrap">
-
-        <div>
-            <h5>VirusTotal Scan Summary</h5>
-            <p class="text-muted">
-                Threat intelligence results for submitted indicators
-            </p>
-        </div>
-
-        {% if vt.get('status') == 'success' %}
-            <span class="badge bg-success">
-                Scan Results Available
-            </span>
-        {% elif vt.get('status') == 'error' %}
-            <span class="badge bg-danger">
-                Scan Error
-            </span>
-        {% else %}
-            <span class="badge bg-secondary">
-                Waiting for Scan
-            </span>
-        {% endif %}
-
-    </div>
-
-    {% if vt.get('status') == 'success' %}
-
-    <div class="row mt-3">
-
-        <div class="col-md-3 mb-3">
-            <div class="stat-card">
-                <h6>Malicious</h6>
-                <h2 class="text-danger">
-                    {{ vt.get('malicious', 0) }}
-                </h2>
-            </div>
-        </div>
-
-        <div class="col-md-3 mb-3">
-            <div class="stat-card">
-                <h6>Suspicious</h6>
-                <h2 class="text-warning">
-                    {{ vt.get('suspicious', 0) }}
-                </h2>
-            </div>
-        </div>
-
-        <div class="col-md-3 mb-3">
-            <div class="stat-card">
-                <h6>Harmless</h6>
-                <h2 class="text-success">
-                    {{ vt.get('harmless', 0) }}
-                </h2>
-            </div>
-        </div>
-
-        <div class="col-md-3 mb-3">
-            <div class="stat-card">
-                <h6>Undetected</h6>
-                <h2>
-                    {{ vt.get('undetected', 0) }}
-                </h2>
-            </div>
-        </div>
-
-    </div>
-
-    {% if vt.get('results') %}
-
-    <div class="table-responsive mt-3">
-
-        <table class="table table-striped">
-
-            <thead>
-                <tr>
-                    <th>Indicator</th>
-                    <th>Type</th>
-                    <th>Malicious</th>
-                    <th>Suspicious</th>
-                    <th>Scan Report</th>
-                </tr>
-            </thead>
-
-            <tbody>
-
-                {% for item in vt.get('results', []) %}
-
-                <tr>
-                    <td class="text-break">
-                        {{ item.get('value', '') }}
-                    </td>
-
-                    <td>
-                        {{ item.get('type', 'Unknown') }}
-                    </td>
-
-                    <td class="text-danger">
-                        {{ item.get('malicious', 0) }}
-                    </td>
-
-                    <td class="text-warning">
-                        {{ item.get('suspicious', 0) }}
-                    </td>
-
-                    <td>
-                        {% if item.get('report_url') %}
-                        <a href="{{ item.get('report_url') }}"
-                           target="_blank"
-                           rel="noopener noreferrer"
-                           class="btn btn-sm btn-outline-primary">
-                            View Report
-                        </a>
-                        {% else %}
-                        Not available
-                        {% endif %}
-                    </td>
-
-                </tr>
-
-                {% endfor %}
-
-            </tbody>
-
-        </table>
-
-    </div>
-
-    {% endif %}
-
-    {% elif vt.get('status') == 'error' %}
-
-        <div class="alert alert-danger mt-3">
-            {{ vt.get('message', 'VirusTotal scan failed.') }}
-        </div>
-
-    {% else %}
-
-        <div class="alert alert-info mt-3">
-            VirusTotal results will appear here after the
-            backend submits an IOC for analysis.
-        </div>
-
-    {% endif %}
-
-</div>
-
-
-{# -------------------- RECENT SECURITY ALERTS -------------------- #}
-
-<h4 class="mb-3">Recent Security Alerts</h4>
-
-<div class="card shadow p-3 mb-4">
-
-    <div class="table-responsive">
-
-        <table class="table table-striped table-hover">
-
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Sender</th>
-                    <th>Subject</th>
-                    <th>Score</th>
-                    <th>Risk</th>
-                    <th>Date</th>
-                </tr>
-            </thead>
-
-            <tbody>
-
-                {% for record in dashboard_siem.get('recent', []) %}
-
-                <tr>
-                    <td>{{ record.id }}</td>
-                    <td>{{ record.sender }}</td>
-                    <td>{{ record.subject }}</td>
-                    <td>{{ record.score }}/100</td>
-
-                    <td>
-                        {% if record.risk == 'High' %}
-                            <span class="badge bg-danger">
-                                High
-                            </span>
-                        {% elif record.risk == 'Medium' %}
-                            <span class="badge bg-warning text-dark">
-                                Medium
-                            </span>
-                        {% else %}
-                            <span class="badge bg-success">
-                                Low
-                            </span>
-                        {% endif %}
-                    </td>
-
-                    <td>{{ record.analyzed_at }}</td>
-                </tr>
-
-                {% else %}
-
-                <tr>
-                    <td colspan="6" class="text-center text-muted">
-                        No recent security alerts available.
-                    </td>
-                </tr>
-
-                {% endfor %}
-
-            </tbody>
-
-        </table>
-
-    </div>
-
-</div>
-
-
-{# -------------------- EMAIL ANALYSIS FORM -------------------- #}
-
-<div class="card shadow p-4 mb-5">
-
-    <h4>Analyze an Email</h4>
-
-    <p class="text-muted">
-        Submit an email to detect phishing indicators and
-        investigate suspicious content.
-    </p>
-
-    {% if error %}
-
-        <div class="alert alert-danger">
-            {{ error }}
-        </div>
-
-    {% endif %}
-
-    <form method="POST">
-
-        <label class="form-label">Sender Email</label>
-
-        <input class="form-control mb-3"
-               name="sender"
-               type="text"
-               maxlength="254"
-               placeholder="example@domain.com"
-               required>
-
-        <label class="form-label">Email Subject</label>
-
-        <input class="form-control mb-3"
-               name="subject"
-               maxlength="500"
-               placeholder="Enter email subject"
-               required>
-
-        <label class="form-label">Email Body</label>
-
-        <textarea class="form-control mb-3"
-                  name="body"
-                  rows="7"
-                  maxlength="10000"
-                  placeholder="Paste email content here..."
-                  required></textarea>
-
-        <button type="submit" class="btn btn-primary">
-            Analyze Email
-        </button>
-
-    </form>
-
-</div>
-
-
-{# -------------------- CHART.JS -------------------- #}
-
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-<script>
-
-    // Data supplied by Flask
-
-    const dailyLabels = {{ dashboard_siem.get('labels', [])|tojson }};
-    const dailyCounts = {{ dashboard_siem.get('daily_counts', [])|tojson }};
-
-    const riskCounts = [
-        {{ dashboard_stats.get('high', 0) }},
-        {{ dashboard_stats.get('medium', 0) }},
-        {{ dashboard_stats.get('low', 0) }}
-    ];
-
-    const indicatorLabels =
-        {{ dashboard_siem.get('top_indicators', [])|tojson }};
-
-    const indicatorCounts =
-        {{ dashboard_siem.get('indicator_counts', [])|tojson }};
-
-
-    // Daily Analysis Line Chart
-
-    new Chart(document.getElementById('dailyChart'), {
-
-        type: 'line',
-
-        data: {
-            labels: dailyLabels,
-
-            datasets: [{
-                label: 'Emails Analyzed',
-                data: dailyCounts,
-
-                borderColor: '#0d6efd',
-                backgroundColor: 'rgba(13,110,253,0.15)',
-
-                borderWidth: 2,
-                fill: true,
-                tension: 0.3
-            }]
-        },
-
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    ticks: {
-                        precision: 0
-                    }
-                }
-            }
-        }
-
-    });
-
-
-    // Risk Distribution Doughnut Chart
-
-    new Chart(document.getElementById('riskChart'), {
-
-        type: 'doughnut',
-
-        data: {
-
-            labels: ['High Risk', 'Medium Risk', 'Low Risk'],
-
-            datasets: [{
-                data: riskCounts,
-
-                backgroundColor: [
-                    '#dc3545',
-                    '#ffc107',
-                    '#198754'
-                ],
-
-                borderWidth: 1
-            }]
-
-        },
-
-        options: {
-            responsive: true,
-            maintainAspectRatio: false
-        }
-
-    });
-
-
-    // Top Detection Indicators Bar Chart
-
-    new Chart(document.getElementById('indicatorChart'), {
-
-        type: 'bar',
-
-        data: {
-
-            labels: indicatorLabels,
-
-            datasets: [{
-                label: 'Detection Count',
-                data: indicatorCounts,
-
-                backgroundColor: '#0d6efd',
-                borderRadius: 5
-            }]
-
-        },
-
-        options: {
-
-            responsive: true,
-            maintainAspectRatio: false,
-
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    ticks: {
-                        precision: 0
-                    }
-                }
-            }
-
-        }
-
-    });
-
-</script>
-
+        <div class="risk-total"><span>Total investigations</span><strong>{{ total }}</strong></div>
+    </article>
+</section>
+
+<div class="section-title"><h2>Recent investigations</h2><a href="{{ url_for('history') }}">View all investigations →</a></div>
+<section class="panel table-panel"><div class="table-responsive"><table>
+    <thead><tr><th>Case</th><th>Sender</th><th>Subject</th><th>Score</th><th>Risk</th><th>Analyzed at</th></tr></thead>
+    <tbody>{% for record in dashboard_siem.get('recent', []) %}
+    <tr><td class="mono">#{{ record.id }}</td><td class="sender-cell">{{ record.sender }}</td><td class="subject-cell">{{ record.subject }}</td><td class="mono">{{ record.score }}<span style="color:#65748b"> / 100</span></td><td><span class="risk-pill {% if record.risk == 'High' %}pill-high{% elif record.risk == 'Medium' %}pill-medium{% else %}pill-low{% endif %}">{{ record.risk }}</span></td><td class="mono">{{ record.analyzed_at }}</td></tr>
+    {% else %}<tr><td colspan="6" class="empty-row">No investigations yet<span>Submit an email above to create your first case.</span></td></tr>{% endfor %}</tbody>
+</table></div></section>
+
+<div class="section-title"><h2>Latest threat intelligence</h2><span class="panel-kicker">MOST RECENT CASE</span></div>
+<section class="dashboard-grid">
+    <article class="panel table-panel">
+        <div class="panel-heading" style="padding:18px 18px 0"><div><h2>Extracted indicators</h2><p>URLs, domains, IP addresses, and hashes from the latest email</p></div><span class="soft-pill">{{ ioc_list|length }} IOCs</span></div>
+        <div class="table-responsive"><table><thead><tr><th>Type</th><th>Indicator</th><th>Source</th></tr></thead><tbody>
+        {% for ioc in ioc_list %}<tr><td><span class="soft-pill">{{ ioc.get('type', 'Unknown') }}</span></td><td class="mono">{{ ioc.get('value', '') }}</td><td>{{ ioc.get('source', 'Email') }}</td></tr>
+        {% else %}<tr><td colspan="3" class="empty-row">No indicators to show<span>Extracted indicators from the latest investigation will appear here.</span></td></tr>{% endfor %}
+        </tbody></table></div>
+    </article>
+    <article class="panel">
+        <div class="panel-heading"><div><h2>VirusTotal enrichment</h2><p>Reputation results for supported public indicators</p></div>
+        {% if vt.get('status') == 'success' %}<span class="soft-pill">LOOKUP COMPLETE</span>{% elif vt.get('status') == 'error' %}<span class="risk-pill pill-high">LOOKUP ERROR</span>{% elif vt.get('status') == 'not_configured' %}<span class="soft-pill">NOT CONFIGURED</span>{% else %}<span class="soft-pill">NO CASE DATA</span>{% endif %}</div>
+        {% if vt.get('status') == 'success' %}<div class="report-grid" style="grid-template-columns:repeat(2,1fr)"><div class="stat-card mini-stat"><span>Malicious detections</span><strong class="risk-high">{{ vt.get('malicious', 0) }}</strong></div><div class="stat-card mini-stat"><span>Suspicious detections</span><strong class="risk-medium">{{ vt.get('suspicious', 0) }}</strong></div></div><div class="vt-banner">{{ vt.get('message', 'Lookup completed.') }}</div>
+        {% elif vt.get('status') == 'error' %}<div class="vt-banner danger">{{ vt.get('message', 'VirusTotal lookup could not be completed.') }}</div>
+        {% elif vt.get('status') == 'not_configured' %}<div class="vt-banner warning">VirusTotal is optional. Set <span class="mono">VT_API_KEY</span> to enable reputation lookups.</div>
+        {% else %}<div class="empty-chart" style="height:120px">Results appear after an investigation<span>Supported indicators are checked when configured</span></div>{% endif %}
+        {% if vt.get('results') %}<div class="table-responsive" style="margin-top:12px"><table><thead><tr><th>Indicator</th><th>Findings</th></tr></thead><tbody>{% for item in vt.get('results', []) %}<tr><td class="mono">{{ item.get('value', '') }}</td><td>{{ item.get('malicious', 0) }} malicious · {{ item.get('suspicious', 0) }} suspicious</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+    </article>
+</section>
+{% endblock %}
+{% block scripts %}
+{% if stats.get('total', 0) %}<script src="https://cdn.jsdelivr.net/npm/chart.js"></script><script>
+const chartCanvas=document.getElementById('dailyChart');
+if(chartCanvas){new Chart(chartCanvas,{type:'line',data:{labels:{{ siem.get('labels', [])|tojson }},datasets:[{data:{{ siem.get('daily_counts', [])|tojson }},borderColor:'#7ce0c3',backgroundColor:'rgba(124,224,195,.10)',borderWidth:2,fill:true,tension:.35,pointRadius:3,pointBackgroundColor:'#7ce0c3'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#7888a0',font:{family:'DM Mono',size:10}},border:{display:false}},y:{beginAtZero:true,ticks:{precision:0,color:'#7888a0',font:{family:'DM Mono',size:10}},grid:{color:'rgba(136,153,177,.10)'},border:{display:false}}}}});}
+</script>{% endif %}
 {% endblock %}

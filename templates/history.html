@@ -1,54 +1,22 @@
 {% extends "base.html" %}
-
+{% block title %}Investigations · SignalWatch{% endblock %}
+{% block page_label %}INVESTIGATIONS{% endblock %}
 {% block content %}
-
-<h2>Email Analysis History</h2>
-
-<div class="card shadow p-3 mt-3">
-
-<div class="table-responsive">
-
-<table class="table table-striped">
-
-<thead>
-<tr>
-    <th>ID</th>
-    <th>Sender</th>
-    <th>Subject</th>
-    <th>Score</th>
-    <th>Risk</th>
-    <th>Date</th>
-</tr>
-</thead>
-
-<tbody>
-
-{% for record in records %}
-
-<tr>
-    <td>{{ record.id }}</td>
-    <td>{{ record.sender }}</td>
-    <td>{{ record.subject }}</td>
-    <td>{{ record.score }}</td>
-    <td>{{ record.risk }}</td>
-    <td>{{ record.analyzed_at }}</td>
-</tr>
-
-{% else %}
-
-<tr>
-    <td colspan="6">
-        No analysis records available.
-    </td>
-</tr>
-
-{% endfor %}
-
-</tbody>
-
-</table>
-
-</div>
-</div>
-
+<section class="page-heading">
+    <div><div class="eyebrow">THREAT OPERATIONS / CASE ARCHIVE</div><h1>Investigation history</h1><p>Review the results of previously analyzed emails.</p></div>
+    <a class="btn-primary" href="{{ url_for('home') }}#analyze">New investigation <span aria-hidden="true">→</span></a>
+</section>
+<section class="stats-grid" aria-label="Investigation counts">
+    <article class="stat-card"><div class="stat-label">Total investigations <span class="stat-symbol">↗</span></div><div class="stat-value">{{ stats.get('total', 0) }}</div><div class="stat-foot">Saved email analyses</div></article>
+    <article class="stat-card"><div class="stat-label">High risk <span class="stat-symbol risk-high">!</span></div><div class="stat-value risk-high">{{ stats.get('high', 0) }}</div><div class="stat-foot">Score of 60 or higher</div></article>
+    <article class="stat-card"><div class="stat-label">Medium risk <span class="stat-symbol risk-medium">◈</span></div><div class="stat-value risk-medium">{{ stats.get('medium', 0) }}</div><div class="stat-foot">Score from 30 to 59</div></article>
+    <article class="stat-card"><div class="stat-label">Low risk <span class="stat-symbol risk-low">✓</span></div><div class="stat-value risk-low">{{ stats.get('low', 0) }}</div><div class="stat-foot">Score below 30</div></article>
+</section>
+<div class="section-title"><h2>Saved cases</h2><span class="history-summary">{{ records|length }} investigation{% if records|length != 1 %}s{% endif %}</span></div>
+<section class="panel table-panel"><div class="table-responsive"><table>
+    <thead><tr><th>Case</th><th>Sender</th><th>Subject</th><th>Score</th><th>Risk</th><th>Analyzed at</th></tr></thead>
+    <tbody>{% for record in records %}<tr><td class="mono">#{{ record.id }}</td><td class="sender-cell">{{ record.sender }}</td><td class="subject-cell">{{ record.subject }}</td><td class="mono">{{ record.score }}<span style="color:#65748b"> / 100</span></td><td><span class="risk-pill {% if record.risk == 'High' %}pill-high{% elif record.risk == 'Medium' %}pill-medium{% else %}pill-low{% endif %}">{{ record.risk }}</span></td><td class="mono">{{ record.analyzed_at }}</td></tr>
+    {% else %}<tr><td colspan="6" class="empty-row">No investigation records yet.<span>Your saved email analyses will appear here.</span></td></tr>{% endfor %}</tbody>
+</table></div></section>
+<div class="actions"><a href="{{ url_for('home') }}#analyze" class="btn-primary">Start an investigation <span aria-hidden="true">→</span></a></div>
 {% endblock %}

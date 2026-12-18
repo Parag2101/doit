@@ -47,6 +47,7 @@ def home():
             return render_template(
                 "index.html",
                 error="Please fill in all fields.",
+                form_data={"sender": sender, "subject": subject, "body": body},
                 **dashboard_data()
             )
 
@@ -59,6 +60,7 @@ def home():
             return render_template(
                 "index.html",
                 error="Input exceeds the permitted length.",
+                form_data={"sender": sender, "subject": subject, "body": body},
                 **dashboard_data()
             )
 
