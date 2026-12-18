@@ -1,15 +1,19 @@
 
+from datetime import datetime
+
 from flask import Flask, render_template, request
 
 from detector import analyze_email
 from virustotal import scan_iocs
+from gmail_scanner import gmail_is_configured
 
 from database import (
     initialize_database,
     save_analysis,
     get_history,
     get_statistics,
-    get_siem_data
+    get_siem_data,
+    get_scanner_value,
 )
 
 app = Flask(__name__)
@@ -19,9 +23,24 @@ initialize_database()
 
 def dashboard_data():
 
+    last_poll = get_scanner_value("gmail_last_poll")
+    scanner_running = False
+    if last_poll:
+        try:
+            last_poll_at = datetime.strptime(last_poll, "%Y-%m-%d %H:%M:%S")
+            scanner_running = (datetime.now() - last_poll_at).total_seconds() < 120
+        except ValueError:
+            pass
+
     return {
         "stats": get_statistics(),
-        "siem": get_siem_data()
+        "siem": get_siem_data(),
+        "scanner_status": {
+            "configured": gmail_is_configured(),
+            "running": scanner_running,
+            "last_poll": last_poll,
+            "last_error": get_scanner_value("gmail_last_error")
+        }
     }
 
 

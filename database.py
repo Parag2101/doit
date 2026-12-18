@@ -49,11 +49,34 @@ def initialize_database():
             "ALTER TABLE analyses ADD COLUMN virustotal_json TEXT"
         )
 
+    if "source" not in existing_columns:
+        conn.execute(
+            "ALTER TABLE analyses ADD COLUMN source TEXT NOT NULL DEFAULT 'manual'"
+        )
+
+    if "source_id" not in existing_columns:
+        conn.execute(
+            "ALTER TABLE analyses ADD COLUMN source_id TEXT"
+        )
+
+    conn.execute("""
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_analyses_source_id
+        ON analyses(source_id)
+        WHERE source_id IS NOT NULL
+    """)
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS scanner_state (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        )
+    """)
+
     conn.commit()
     conn.close()
 
 
-def save_analysis(sender, subject, result):
+def save_analysis(sender, subject, result, source="manual", source_id=None):
 
     conn = get_connection()
 
@@ -79,9 +102,11 @@ def save_analysis(sender, subject, result):
             findings,
             analyzed_at,
             iocs_json,
-            virustotal_json
+            virustotal_json,
+            source,
+            source_id
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (
         sender,
         subject,
@@ -90,11 +115,44 @@ def save_analysis(sender, subject, result):
         findings,
         datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         iocs_json,
-        virustotal_json
+        virustotal_json,
+        source,
+        source_id
     ))
 
     conn.commit()
     conn.close()
+
+
+def get_scanner_value(key):
+    conn = get_connection()
+    row = conn.execute(
+        "SELECT value FROM scanner_state WHERE key = ?",
+        (key,)
+    ).fetchone()
+    conn.close()
+    return row["value"] if row else None
+
+
+def set_scanner_value(key, value):
+    conn = get_connection()
+    conn.execute("""
+        INSERT INTO scanner_state (key, value)
+        VALUES (?, ?)
+        ON CONFLICT(key) DO UPDATE SET value = excluded.value
+    """, (key, str(value)))
+    conn.commit()
+    conn.close()
+
+
+def was_message_scanned(source_id):
+    conn = get_connection()
+    row = conn.execute(
+        "SELECT 1 FROM analyses WHERE source_id = ?",
+        (source_id,)
+    ).fetchone()
+    conn.close()
+    return row is not None
 
 
 def get_history():

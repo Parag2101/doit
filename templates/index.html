@@ -10,6 +10,12 @@
     <div class="today-label"><span class="status-dot"></span> LIVE CASE DATA</div>
 </section>
 
+<section class="scanner-banner">
+    <span class="scanner-icon">{% if scanner_status.get('running') %}✓{% else %}↻{% endif %}</span>
+    <div class="scanner-copy"><strong>Gmail inbox scanner</strong><small>{% if scanner_status.get('running') and scanner_status.get('last_error') %}Worker active; retrying a message that could not be processed{% elif scanner_status.get('running') %}Checking for new email every 30 seconds{% elif scanner_status.get('configured') %}Credentials are set; start the scanner worker to begin monitoring{% else %}Connect a Gmail mailbox to monitor new messages{% endif %}</small></div>
+    <span class="scanner-state {% if scanner_status.get('running') and scanner_status.get('last_error') %}scanner-error{% elif scanner_status.get('running') %}scanner-on{% elif scanner_status.get('configured') %}scanner-idle{% else %}scanner-off{% endif %}">{% if scanner_status.get('running') and scanner_status.get('last_error') %}RETRYING{% elif scanner_status.get('running') %}SCANNING{% elif scanner_status.get('configured') %}WORKER STOPPED{% else %}NOT CONNECTED{% endif %}</span>
+</section>
+
 <section class="stats-grid" aria-label="Analysis totals">
     <article class="stat-card"><div class="stat-label">Emails analyzed <span class="stat-symbol">↗</span></div><div class="stat-value">{{ dashboard_stats.get('total', 0) }}</div><div class="stat-foot">All saved investigations</div></article>
     <article class="stat-card"><div class="stat-label">High risk <span class="stat-symbol risk-high">!</span></div><div class="stat-value risk-high">{{ dashboard_stats.get('high', 0) }}</div><div class="stat-foot">Score of 60 or higher</div></article>
@@ -58,10 +64,10 @@
 
 <div class="section-title"><h2>Recent investigations</h2><a href="{{ url_for('history') }}">View all investigations →</a></div>
 <section class="panel table-panel"><div class="table-responsive"><table>
-    <thead><tr><th>Case</th><th>Sender</th><th>Subject</th><th>Score</th><th>Risk</th><th>Analyzed at</th></tr></thead>
+    <thead><tr><th>Case</th><th>Channel</th><th>Sender</th><th>Subject</th><th>Score</th><th>Risk</th><th>Analyzed at</th></tr></thead>
     <tbody>{% for record in dashboard_siem.get('recent', []) %}
-    <tr><td class="mono">#{{ record.id }}</td><td class="sender-cell">{{ record.sender }}</td><td class="subject-cell">{{ record.subject }}</td><td class="mono">{{ record.score }}<span style="color:#65748b"> / 100</span></td><td><span class="risk-pill {% if record.risk == 'High' %}pill-high{% elif record.risk == 'Medium' %}pill-medium{% else %}pill-low{% endif %}">{{ record.risk }}</span></td><td class="mono">{{ record.analyzed_at }}</td></tr>
-    {% else %}<tr><td colspan="6" class="empty-row">No investigations yet<span>Submit an email above to create your first case.</span></td></tr>{% endfor %}</tbody>
+    <tr><td class="mono">#{{ record.id }}</td><td><span class="soft-pill">{{ 'Gmail' if record.source == 'gmail' else 'Manual' }}</span></td><td class="sender-cell">{{ record.sender }}</td><td class="subject-cell">{{ record.subject }}</td><td class="mono">{{ record.score }}<span style="color:#65748b"> / 100</span></td><td><span class="risk-pill {% if record.risk == 'High' %}pill-high{% elif record.risk == 'Medium' %}pill-medium{% else %}pill-low{% endif %}">{{ record.risk }}</span></td><td class="mono">{{ record.analyzed_at }}</td></tr>
+    {% else %}<tr><td colspan="7" class="empty-row">No investigations yet<span>Submit an email above to create your first case.</span></td></tr>{% endfor %}</tbody>
 </table></div></section>
 
 <div class="section-title"><h2>Latest threat intelligence</h2><span class="panel-kicker">MOST RECENT CASE</span></div>
